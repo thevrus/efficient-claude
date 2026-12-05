@@ -3,7 +3,7 @@
 Reference detail behind the core rules in SKILL.md: versions, settings, env
 vars and per-provider differences. Load it when configuring Claude Code,
 debugging why a dispatch ran on the wrong model, or chasing a cache miss.
-Checked 10 November 2026 against Claude Code v2.1.322.
+Checked 4 December 2026 against Claude Code v2.1.337.
 
 ## Claude Code mechanics
 
@@ -17,24 +17,32 @@ Checked 10 November 2026 against Claude Code v2.1.322.
 - An omitted `model` inherits the session model, and `default` is Opus 5.5 on
   every plan (Pro and Team Standard moved from Sonnet in v2.1.280), on the
   API, and on AWS, Bedrock and Vertex. Microsoft Foundry defaults to Sonnet
-  4.5. "Inherit" is never the cheap option.
+  5.5 (v2.1.332; Sonnet 4.5 before). "Inherit" is never the cheap option.
+  A subagent launched with no model keeps the model it started on when
+  resumed, even after `/model` (v2.1.327).
 - Aliases: `haiku`, `sonnet`, `opus` (Opus 5.5 from v2.1.280, Opus 5 before),
-  `fable` (Fable 5.2 from v2.1.321), `best` (Fable if available, else Opus), `opusplan`,
-  `default`. Pin full IDs such as `claude-opus-5-5` only when reproducibility
+  `fable` (Fable 5.2 from v2.1.321), `best` (the same model as `opus` from
+  v2.1.321; Fable before that), `opusplan`, `default`. A per-call `model` on
+  the Agent tool takes an alias, not a full ID or `inherit`. Pin full IDs such as `claude-opus-5-5` only when reproducibility
   matters. Run `claude update` if `opus` still resolves to Opus 5.
-- Aliases resolve per provider. Bedrock and Vertex: `sonnet` is Sonnet 4.5,
-  `haiku` Haiku 4.5. Foundry: `opus` is Opus 4.6, `sonnet` Sonnet 4.5,
-  `haiku` Haiku 4.5. Claude Platform on AWS: `sonnet` is Sonnet 4.6. The
-  Build and Fallback rows are a weaker model there; check before trusting them.
+- Aliases resolve per provider (v2.1.332+). `opus` is Opus 5.5 everywhere.
+  `sonnet` is Sonnet 5.5 on Vertex and Foundry, Sonnet 4.6 on Claude Platform
+  on AWS, Sonnet 4.5 on Bedrock and Sonnet 5 on Bedrock Mantle. `haiku` is
+  Haiku 4.5 on all of them. The Build and Fallback rows are a weaker model on
+  Bedrock and Claude Platform on AWS, and Scan is weaker off the Anthropic
+  API; check before trusting them.
 - Effort values: `low`, `medium`, `high`, `xhigh`, `max` on Fable 5.2/5.1/5, Opus
   5.5/5/4.8/4.7, Sonnet 5.5/5, Haiku 5.5. Opus 4.6 and Sonnet 4.6 take only
   low, medium, high, max; an unsupported level falls back to the highest
   supported one below it. Levels are calibrated per model, so `medium` on
   Opus 5.5 is not `medium` on Sonnet 5.5. Effort in agent frontmatter
   overrides the session `/effort` while that agent runs, but not
-  `CLAUDE_CODE_EFFORT_LEVEL`. A top-level `effortLevel` in user settings does
-  not count for Opus 5.5; set per-model levels under `modelSettings`. `max`
-  is not a valid `effortLevel`.
+  `CLAUDE_CODE_EFFORT_LEVEL`. A top-level `effortLevel` in user settings is
+  ignored for Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2 and newer; set
+  per-model levels under `modelSettings`. `max` is not accepted in either
+  key. `CLAUDE_CODE_SUBAGENT_EFFORT` (v2.1.315+) sets a default effort for
+  subagents and workflow agents that carry none; it does not apply to forks,
+  forked skills or teammates.
 - Thinking is always on for Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable
   models; effort is the only dial. Haiku 4.5 (still the `haiku` target on
   Bedrock, Vertex and Foundry) has no effort dial; do not set `effort` on a
@@ -42,9 +50,13 @@ Checked 10 November 2026 against Claude Code v2.1.322.
   `Explore` agents on those providers.
 - Built-in `Explore` runs on the session model. Only when the session is on
   Fable, and only on a subscription, Console account or `ANTHROPIC_BASE_URL`
-  gateway, does it drop to the `opus` alias; on Bedrock, Vertex and Foundry it
-  stays on Fable. A user or project agent named `Explore` replaces it and
-  keeps its own `model`; define one with `model: haiku`, `effort: low`.
+  gateway, does it drop to the `opus` alias; on Bedrock, Vertex, Foundry,
+  Claude Platform on AWS and a Claude apps gateway it stays on Fable. A user
+  or project agent named `Explore` replaces it and keeps its own `model`;
+  define one with `model: haiku`, `effort: low`. Setting
+  `CLAUDE_CODE_SUBAGENT_MODEL` alone does not move the built-in Explore or
+  Plan agents; either define the override agent, or also set
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (which flattens every tier).
 - Workflow agents inherit the session model unless told otherwise. Set
   `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL=sonnet` (v2.1.296+), or plan on Fable,
   then `/model sonnet` before launching the build. Start a dynamic workflow on
@@ -53,6 +65,11 @@ Checked 10 November 2026 against Claude Code v2.1.322.
   model set. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257+) pins every subagent to
   it regardless of frontmatter or invocation; use only for a cost-locked session,
   since it also flattens the tiers above.
+- Nesting is on by default: a subagent can spawn its own, up to three layers
+  below the main conversation, and a nested subagent runs on its spawner's
+  model. The one-level rule in SKILL.md is not enforced unless you set
+  `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1`, or leave `Agent` out of an
+  agent's `tools`.
 - Agent frontmatter also takes `maxTurns` (hard cap per dispatch, output comes
   back marked partial and can be resumed), `isolation: worktree` (parallel
   edits without collisions), `skills` (preload so the agent does not spend
@@ -60,15 +77,23 @@ Checked 10 November 2026 against Claude Code v2.1.322.
 - A fork (`context: fork` skill, or a forked subagent) reuses the parent's
   prompt cache; a fresh subagent pays for its context again. For a task that
   needs the same context the parent already has, fork. Forks are on by
-  default in `-p`, the SDK, desktop and VS Code from v2.1.303
-  (`CLAUDE_CODE_FORK_SUBAGENT=0` turns them off).
+  default from v2.1.302, and in the interactive terminal from v2.1.232
+  (`CLAUDE_CODE_FORK_SUBAGENT=0` turns them off). A fork cannot spawn
+  further forks.
 - Subagents get a five-minute cache even on a subscription. A Build agent
   that waits on tests or long tool calls re-writes its cache every gap; set
   `subagentPromptCacheTtl: "1h"` (or `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL`)
   when its turns are routinely more than five minutes apart.
 - A skill with `model:` in its frontmatter that differs from the session model
   is a model switch for that turn and drops the cache. Put the model on a
-  forked agent instead.
+  forked agent instead. From v2.1.330 such a skill (not a `context: fork`
+  one) no longer moves subagents, forks or compaction off the session's
+  model.
+- `/advisor fable|opus|sonnet` pairs the session model with a stronger one
+  that Claude consults at key moments. It gets Fable judgment on an Opus
+  session without a model switch and its cache reset. A Fable advisor bills
+  usage credits on plans where Fable does. Experimental; Anthropic API,
+  Claude Platform on AWS and Claude Models on Google Cloud only.
 - Safety classifiers can re-run a flagged Fable or Opus 5.5 request
   (cybersecurity, biology) on a fallback model. That is a model switch and a
   cache reset; expect it on security work.
@@ -88,16 +113,17 @@ Checked 10 November 2026 against Claude Code v2.1.322.
   (about +30% output tokens) brief: "do not stop while owed work remains; work
   through ordinary errors and timeouts, stop only at a deliberate blocker or a
   risky action". Effort can move
-  mid-session on Opus 5.5, Fable 5.1 (5.2 not yet confirmed)
-  (v2.1.260+), Sonnet 5.5 and Haiku 5.5 without a cache miss (API key or
-  subscription; not on Bedrock, Vertex, a gateway, or HIPAA orgs). On every
+  mid-session on Opus 5.5, Fable 5.1 and later (v2.1.260+), Sonnet 5.5 and
+  Haiku 5.5 without a cache miss (API key or subscription; not on Bedrock,
+  Vertex, a Claude apps gateway, or HIPAA orgs). On every
   other model an effort change is a cache miss.
 - The cache lives one hour on a subscription, five minutes on an API key or
   once usage credits kick in; pin it with `promptCacheTtl` or
   `CLAUDE_CODE_PROMPT_CACHE_TTL` (`5m` or `1h`). A six-minute break on the API
   turns the next cache read into a full cache write.
-- Idle compaction (v2.1.299+, terminal only) compacts a 200K+ token session
-  after about 54 idle minutes, just before the hour-long cache expires, so
+- Idle compaction (setting from v2.1.290; terminal, VS Code chat panel and
+  the desktop Code tab) compacts a 200K+ token session after about an hour
+  idle, just before the hour-long cache expires, so
   resuming pays for the summary, not the whole history. Leave it on; tune the
   threshold with `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`. On the API's
   five-minute cache it fires too late, so compact by hand before a break
@@ -105,18 +131,23 @@ Checked 10 November 2026 against Claude Code v2.1.322.
 - `/clear` between unrelated tasks; it is free. `/compact` costs about one
   request (roughly $0.25 at 150K context on Opus 5.5) and pays back in about
   ten turns, so never compact right before finishing. `/rewind` truncates to an
-  already-cached prefix.
+  already-cached prefix. Auto-compact now defaults to about 400K tokens on
+  most 1M-context models (v2.1.334, rolling out); `/autocompact 1M` opts out.
 - Usage limits: session and weekly limits are shared across models. "You've
   hit your Opus limit" is family-specific; switch to Sonnet or Haiku with
   `/model` and keep working (the switch itself is a cache miss).
-- Fast mode (`/fast`) is Opus-only (5.5, 5, 4.8), up to 2.5x faster at
-  $8/$40 per MTok on Opus 5.5, billed to usage credits on a subscription and
-  per token on Console; not offered on Bedrock, Vertex, Foundry or Claude
-  Platform on AWS. Skip it unless latency matters more than money.
+- Fast mode (`/fast`) runs on Fable 5.2, Opus 5.5 and Opus 5 (Opus 4.8 was
+  removed on 30 November 2026), up to 2.5x faster at $16/$80 per MTok on
+  Fable 5.2 and $8/$40 on Opus 5.5, billed to usage credits on a
+  subscription and per token on Console; not offered on Bedrock, Foundry or
+  Claude Platform on AWS, and on Vertex for Fable 5.2 only, with conditions.
+  It keeps a separate cache from standard speed. Skip it unless latency
+  matters more than money.
 - Agent teams run each teammate as a separate Claude instance with its own
-  context, roughly 7x the tokens of a normal session. Prefer one level of
-  subagents.
-- Context bands: under 70% full, carry on. 70-80%, finish what is open and
+  context, roughly 7x the tokens of a normal session when teammates run in
+  plan mode. Prefer one level of subagents.
+- Context bands (measured against the auto-compact window, as `/context`
+  shows it): under 70% full, carry on. 70-80%, finish what is open and
   prefer batched dispatches over new inline reads. Over 80%, start nothing
   new: commit verified work, write the handoff, then `/compact` with a note on
   what to keep.

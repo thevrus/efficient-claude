@@ -1,12 +1,14 @@
 # Why the routing table looks like this
 
-Last checked: 10 November 2026 (Claude Code v2.1.322), after Fable 5.2 (9
-November), Sonnet 5.5 (28 September) and Haiku 5.5 (7 October) shipped. Three kinds of evidence are
+Last checked: 4 December 2026 (Claude Code v2.1.337); no model has shipped
+since Fable 5.2 (9 November), Sonnet 5.5 (28 September) and Haiku 5.5 (7
+October), and every price below was re-confirmed. Three kinds of evidence are
 mixed here and labeled so you know which to trust after the next release.
 
 ## Documented by Anthropic
 
-Quotes below naming Fable 5.1 are verbatim from before 5.2 shipped.
+Quotes below naming Fable 5.1 are verbatim from before 5.2 shipped; the
+model guide now says the same sentence with "Fable 5.2".
 
 - Pricing per MTok (input / output / cache read): Fable 5.2 $8 / $40 / $0.20
   (fast mode $16 / $80); Fable 5.1 $10 / $50 / $0.25;
@@ -21,8 +23,9 @@ Quotes below naming Fable 5.1 are verbatim from before 5.2 shipped.
   without flat 1M-context pricing.
   https://platform.claude.com/docs/en/about-claude/pricing
 - Opus 5.5, Sonnet 5.5, Haiku 5.5 and (in Claude Code) Fable 5.2 default to
-  `medium` effort in Claude Code; Opus 4.7 to `xhigh`; Fable 5.2 on the API and
-  the rest to `high`. Anthropic's model guide: "start
+  `medium` effort in Claude Code; Opus 4.7 to `xhigh`; the rest to `high`.
+  On the API Fable 5.2 and Sonnet 5.5 default to `high`, Opus 5.5 and Haiku
+  5.5 to `medium`. Anthropic's model guide: "start
   with Claude Opus 5.5 for most workloads. Use Claude Fable 5.1 for demanding
   reasoning and long-horizon agentic work, or when your evals on Claude Opus
   5.5 at higher effort still fall short."
@@ -50,19 +53,21 @@ Quotes below naming Fable 5.1 are verbatim from before 5.2 shipped.
   subscription, five minutes on the API or on usage credits, and five minutes
   for subagents even on a subscription unless `subagentPromptCacheTtl` is set.
   Both are settable (`promptCacheTtl`, v2.1.242+). Idle compaction compacts a
-  200K+ token session idle about 54 minutes (changelog v2.1.299; the caching
+  200K+ token session idle about an hour (the v2.1.299 changelog entry said 54 minutes; the caching
   page says the setting needs v2.1.290+).
   https://code.claude.com/docs/en/prompt-caching
-- Claude Code v2.1.281-2.1.303: Sonnet 5.5 (2.1.284), per-call Agent `effort`
+- Claude Code v2.1.281-2.1.302: Sonnet 5.5 (2.1.284), per-call Agent `effort`
   (2.1.292), Haiku 5.5 (2.1.293), `autoCompactWindow` frontmatter and
   `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL` (2.1.296), idle compaction (2.1.299),
   `fable`/`best` falling back once to the previous Fable (2.1.301), forks on by
-  default outside the terminal (2.1.303).
+  default outside the terminal (2.1.302).
   https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md
-- Fable on plans: up to 50% of the weekly limit on Max, Team Premium and
+- Fable on plans: up to 50% of the weekly limit on Max, Ultra (per a
+  summarised read of the page, not a verbatim quote), Team Premium and
   Enterprise premium seats, drawn from the same limit. Not included on Pro,
   Team Standard or Enterprise standard seats; usage credits only. The Fable 5
-  promotion for those plans ended 19 July 2026 and never covered Fable 5.1.
+  promotion for those plans ended 19 July 2026 and never covered Fable 5.1
+  or 5.2.
   https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan
 - "You've hit your Opus limit" is a family-specific limit; session and weekly
   limits are shared across models. https://code.claude.com/docs/en/errors
@@ -71,11 +76,24 @@ Quotes below naming Fable 5.1 are verbatim from before 5.2 shipped.
   under a Fable session on subscription/Console), frontmatter `effort` overriding
   session effort, `maxTurns` partial output.
   https://code.claude.com/docs/en/sub-agents
-- Fast mode: Opus 5.5 at $8 / $40, up to 2.5x faster, usage credits only on a
-  subscription. https://code.claude.com/docs/en/fast-mode
+- Fast mode: Fable 5.2 at $16 / $80, Opus 5.5 at $8 / $40, Opus 5 at $10 /
+  $50, up to 2.5x faster, usage credits only on a subscription. Opus 4.8
+  fast mode was removed 30 November 2026.
+  https://code.claude.com/docs/en/fast-mode
 - Cost guide: Sonnet handles most coding tasks; `model: haiku` for simple
-  subagents; agent teams cost roughly 7x a standard session; CLAUDE.md under
-  200 lines. https://code.claude.com/docs/en/costs
+  subagents; agent teams cost roughly 7x a standard session when teammates
+  run in plan mode; CLAUDE.md under 200 lines.
+  https://code.claude.com/docs/en/costs
+- Claude Code v2.1.323-2.1.337: resumed subagents keep their starting model
+  (2.1.327); skills with `model:` leave subagents, forks and compaction on
+  the session model (2.1.330); `sonnet` is Sonnet 5.5 on Vertex and Foundry,
+  Foundry `opus` and default move to 5.5 (2.1.332); auto-compact near 400K
+  on 1M models (2.1.334); `/claude-api harness-audit` (2.1.335). `best` has
+  resolved to `opus` since 2.1.321. Subagents nest three layers deep by
+  default (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`), and
+  `CLAUDE_CODE_SUBAGENT_EFFORT` (2.1.315+) sets their default effort.
+  https://code.claude.com/docs/en/sub-agents
+  https://code.claude.com/docs/en/model-config
 
 ## Anthropic launch-day benchmarks (vendor-run, re-verify)
 
@@ -185,3 +203,18 @@ high for read-only review is the first candidate to test.
   subset about 97% pass at ~$0.17/task vs 95.3% at ~$0.29 with all at high
   (needs automatic checks). Vendor-adjacent, one subset.
   https://claude.dev/blog/which-claude-model-should-you-build-with/
+
+## X, 10 November - 4 December 2026 (individual posts, re-verify)
+
+- No new model or effort guidance from Claude Code staff in this window.
+- Fable as orchestrator over Opus or Sonnet subagents is a common setup;
+  one post warns subagents "copy Fable" unless their model is set.
+  https://x.com/lennox_saint/status/2128256809458635250
+- The top complaint is the weekly Fable limit gone in under two days,
+  mostly from running Fable as the main model on file reads. One user at
+  max effort reported 11.4M tokens and 5% of a weekly limit on one simple
+  task. https://x.com/shownotover/status/2128510776277340450
+- Medium effort is the consensus; one user reports Fable 5.2 at medium
+  answering in a quarter to a third the length of Opus 5.5 at high.
+  https://x.com/deweytn/status/2128899427301576904
+- Nothing here moves a tier boundary.

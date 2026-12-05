@@ -4,7 +4,7 @@ description: "Use whenever spawning a subagent, creating a routine, or choosing 
 license: MIT
 metadata:
   author: thevrus
-  version: "1.3.1"
+  version: "1.3.2"
 ---
 
 # Efficient Claude
@@ -168,10 +168,15 @@ or debugging. The rules that change a dispatch:
 - Always pass `model` and `effort` (per-call `effort` from v2.1.292). An
   omitted `model` inherits the session model, `default` is Opus 5.5, so
   "inherit" is never the cheap option.
-- On Bedrock, Vertex and Foundry the `sonnet` and `haiku` aliases are 4.x
-  models; check before trusting the Build, Fallback and Scan rows there.
+- Off the Anthropic API `haiku` is still Haiku 4.5, and `sonnet` is 4.x on
+  Bedrock and Claude Platform on AWS (5.5 on Vertex and Foundry); check
+  before trusting the Scan, Build and Fallback rows there.
 - Built-in `Explore` runs on the session model; a user agent named `Explore`
-  with `model: haiku` replaces it.
+  with `model: haiku` replaces it. `CLAUDE_CODE_SUBAGENT_MODEL` alone does
+  not move it.
+- Nesting is on by default, three layers deep. Set
+  `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` to enforce the one-level rule
+  below.
 - Workflow agents inherit the session model too; set
   `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL=sonnet`.
 - A fork reuses the parent's prompt cache; a fresh subagent pays for its
@@ -195,6 +200,8 @@ or debugging. The rules that change a dispatch:
   cache, compact by hand before stepping away.
 - Agent teams cost roughly 7x a normal session; prefer one level of
   subagents. Skip fast mode unless latency matters more than money.
+- On an Opus session that needs Fable judgment at a few points, `/advisor
+  fable` avoids the cache reset of switching the session model.
 - Context bands: under 70% full, carry on. 70-80%, finish what is open. Over
   80%, start nothing new: commit verified work, write the handoff, then
   `/compact` with a note on what to keep.

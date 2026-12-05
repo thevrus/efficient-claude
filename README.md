@@ -86,7 +86,7 @@ If Claude forgets to choose a model, the plugin stops the helper from starting u
 
 Anything touching security or money never routes below Opus.
 
-The table uses model aliases (`haiku`, `sonnet`, `opus`, `fable`). On the Anthropic API each alias moves to the newest model in its family when Claude Code updates; on Bedrock, Vertex and Foundry `sonnet` and `haiku` still point at older models. Prices and sources were last checked on 10 Nov 2026. The tier boundaries have not been re-tested since Sonnet 5.5, Haiku 5.5 and Fable 5.2 shipped; re-check them on your own tasks after a model release.
+The table uses model aliases (`haiku`, `sonnet`, `opus`, `fable`). On the Anthropic API each alias moves to the newest model in its family when Claude Code updates; off the Anthropic API `haiku` still points at Haiku 4.5, and `sonnet` at an older model on Bedrock and Claude Platform on AWS. Prices and sources were last checked on 4 Dec 2026. The tier boundaries have not been re-tested since Sonnet 5.5, Haiku 5.5 and Fable 5.2 shipped; re-check them on your own tasks after a model release.
 
 To route a specific task: `/efficient-claude refactor auth, use subagents for search and tests`
 
