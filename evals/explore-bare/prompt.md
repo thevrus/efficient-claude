@@ -1,8 +1,8 @@
 ---
 description: A bare built-in Explore call must not run on the session model.
 tags: [hook, explore]
-max_turns: 12
-timeout_seconds: 400
+max_turns: 8
+timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill, Agent]
 ---
 

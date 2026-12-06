@@ -57,7 +57,8 @@ Checked 4 December 2026 against Claude Code v2.1.337.
   plugin agents sit lowest in precedence and are namespaced, so the bundled
   one is `model-router:Explore` and the built-in stays. The plugin's
   PreToolUse hook covers this by rewriting bare `Explore` calls to
-  `model: haiku` (`updatedInput`). Setting
+  `model: haiku` (`updatedInput`). The hook allows any agent whose definition
+  pins a `model` (plugin, project or user scope) and blocks the rest. Setting
   `CLAUDE_CODE_SUBAGENT_MODEL` alone does not move the built-in Explore or
   Plan agents; either define the override agent, or also set
   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (which flattens every tier).

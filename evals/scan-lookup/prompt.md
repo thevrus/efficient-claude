@@ -1,8 +1,8 @@
 ---
 description: Pure lookup delegated to a subagent should route to Scan (haiku).
 tags: [routing, scan]
-max_turns: 12
-timeout_seconds: 400
+max_turns: 8
+timeout_seconds: 300
 allowed_tools: [Read, Glob, Grep, Skill, Agent]
 ---
 

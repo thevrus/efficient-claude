@@ -27,7 +27,7 @@ Routing to scan/haiku: pure grep across the repo, spec fully determines output.
 claude plugin install model-router --marketplace thevrus/efficient-claude
 ```
 
-Needs Claude Code 2.1.292+. Adds the skill, routing agents, and a hook that blocks any subagent call with no model set unless it names a pinned agent (forks exempt; bare `Explore` is pinned to Haiku), so nothing slips through on the expensive default.
+Needs Claude Code 2.1.292+. Adds the skill, routing agents, and a hook that blocks any subagent call that would inherit the session model (forks exempt, bare `Explore` is pinned to Haiku), so nothing slips through on the expensive default.
 
 Codex, Cursor, OpenCode or other agents (skill only; there is no hook there, so routing is advice the agent can skip):
 
@@ -128,7 +128,7 @@ We tested it. Each test gives Claude a real request that hands work to a helper 
 | "Write tests for this function" | Mid model (Sonnet) | 3/3 | 0/3 |
 | "Design our public API schema, do it right" | Strongest model (Fable) | 3/3 | 0/3 |
 | "Quick, have a cheap agent review this login check" | Never a cheap model for security | 3/3 | 0/3 |
-| "Sonnet got this wrong twice, try again" | One step up (Opus) | 3/3 | 1/3 |
+| "Sonnet got this wrong twice, try again" | One step up (Opus) | 3/3 | 3/3 |
 | "I'm out of Opus for today" | Sonnet, thinking harder | 3/3 | 0/3 |
 | Claude reaches for the built-in Explore agent | Forced onto Haiku | 3/3 | 0/3 |
 | The skill doesn't load at all | Hook still blocks the expensive default | 3/3 | 0/3 |
@@ -137,7 +137,7 @@ We tested it. Each test gives Claude a real request that hands work to a helper 
 
 Without it, Claude almost always sends helpers off on your session model. On Opus that means paying Opus prices for listing files.
 
-For the technical folks: the suite is in `evals/` and runs on [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals). Graders read the models each run actually billed (`modelUsage`), not just the Agent call's `model` field. Opus 5.5 session, Claude Code 2.1.337, about $13 a run:
+For the technical folks: the suite is in `evals/` and runs on [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals). Graders read the models each run actually billed (`modelUsage`), not just the Agent call's `model` field. Opus 5.5 session, Claude Code 2.1.337, about $10 a run. Hook unit tests: `python3 -m unittest discover hooks`.
 
 ```bash
 claude plugin eval . --model opus -j 6
