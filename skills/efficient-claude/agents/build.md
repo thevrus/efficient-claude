@@ -1,6 +1,6 @@
 ---
 name: build
-description: Bounded implementation from a clear spec. Edits, tests, data transforms, docs. Use when the spec determines the outcome and no architecture judgment is needed.
+description: Bounded implementation from a clear spec. Edits, tests, data transforms, docs. Use when the spec determines the outcome and no architecture judgment is needed. Never for auth, security, money, data integrity, concurrency or anything irreversible, however small the diff: use reason.
 model: sonnet
 effort: medium
 maxTurns: 40

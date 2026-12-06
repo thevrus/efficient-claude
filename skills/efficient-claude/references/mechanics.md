@@ -53,7 +53,11 @@ Checked 4 December 2026 against Claude Code v2.1.337.
   gateway, does it drop to the `opus` alias; on Bedrock, Vertex, Foundry,
   Claude Platform on AWS and a Claude apps gateway it stays on Fable. A user
   or project agent named `Explore` replaces it and keeps its own `model`;
-  define one with `model: haiku`, `effort: low`. Setting
+  define one with `model: haiku`, `effort: low`. A plugin agent cannot:
+  plugin agents sit lowest in precedence and are namespaced, so the bundled
+  one is `model-router:Explore` and the built-in stays. The plugin's
+  PreToolUse hook covers this by rewriting bare `Explore` calls to
+  `model: haiku` (`updatedInput`). Setting
   `CLAUDE_CODE_SUBAGENT_MODEL` alone does not move the built-in Explore or
   Plan agents; either define the override agent, or also set
   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (which flattens every tier).

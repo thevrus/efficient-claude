@@ -1,6 +1,6 @@
 ---
 name: scan
-description: Cheap read-only scan. Grep, inventory, find-where, summarize one file, reduce logs. Use when the instruction fully determines the answer.
+description: Cheap read-only scan. Grep, inventory, find-where, summarize one file, reduce logs. Use when the instruction fully determines the answer. Never for auth, security, money, data integrity or review of a change, even a one-line one or when the user asks for a cheap agent: use reason.
 model: haiku
 effort: low
 maxTurns: 10

@@ -1,10 +1,10 @@
 ---
 name: efficient-claude
-description: "Use whenever spawning a subagent, creating a routine, or choosing model/effort for a delegated task in Claude Code. Routes each task to the cheapest Claude model and effort that still does it right, and straight to Fable when the stakes demand it; escalates on evidence, with a quality gate on every deliverable. Companion to efficient-fable (which says WHAT to delegate; this says WHICH model)."
+description: "Load before every Agent or Task call, subagent spawn, workflow or routine, and before choosing a model or effort for delegated work, even when the user names the agent or asks for a cheap one. Routes each task to the cheapest Claude model and effort that still does it right (haiku, sonnet, opus, fable), keeps auth, security, money and data work at Reason or above, and goes straight to Fable when the stakes demand it; escalates on evidence, with a quality gate on every deliverable. Companion to efficient-fable (WHAT to delegate; this says WHICH model)."
 license: MIT
 metadata:
   author: thevrus
-  version: "1.3.2"
+  version: "1.5.0"
 ---
 
 # Efficient Claude
@@ -172,8 +172,9 @@ or debugging. The rules that change a dispatch:
   Bedrock and Claude Platform on AWS (5.5 on Vertex and Foundry); check
   before trusting the Scan, Build and Fallback rows there.
 - Built-in `Explore` runs on the session model; a user agent named `Explore`
-  with `model: haiku` replaces it. `CLAUDE_CODE_SUBAGENT_MODEL` alone does
-  not move it.
+  with `model: haiku` replaces it, a plugin agent cannot (it is namespaced
+  `model-router:Explore`). The plugin hook pins bare `Explore` calls to
+  `haiku`. `CLAUDE_CODE_SUBAGENT_MODEL` alone does not move it.
 - Nesting is on by default, three layers deep. Set
   `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` to enforce the one-level rule
   below.
