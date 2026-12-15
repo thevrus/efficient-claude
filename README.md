@@ -6,7 +6,7 @@
 
 ### Stop paying Opus prices for grep.
 
-Your Claude Code subagents run on your session's model, so every search and log read is billed at Opus rates. efficient-claude sends each one to the cheapest model that still does the job, automatically.
+Claude Code subagents run on your session's model, so every search and log read burns Opus-rate usage from your plan. efficient-claude sends each one to the cheapest model that still does the job, so your limits last longer.
 
 ```bash
 claude plugin install model-router --marketplace thevrus/efficient-claude
