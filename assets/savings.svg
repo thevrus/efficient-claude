@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="164" viewBox="0 0 600 164" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Illustrative cost of 10 subagent tasks: $3.84 all on Opus, $1.19 routed, 69% less.">
+<title>Illustrative cost of 10 subagent tasks: $3.84 all on Opus, $1.19 routed, 69% less.</title>
+<text x="8" y="20" dominant-baseline="central" text-anchor="start" font-size="22" font-weight="700" letter-spacing="-0.4" style="font-variant-numeric: tabular-nums" fill="#1d1d1f">Same 10 subagent tasks, what they cost</text>
+<text x="8" y="70" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="500" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#1d1d1f">All on Opus</text>
+<rect x="150" y="64.0" width="316.0" height="12" rx="6.0" fill="#8e8e93"/>
+<text x="480.0" y="70" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="600" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#1d1d1f">$3.84</text>
+<text x="8" y="102" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="500" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#1d1d1f">Routed</text>
+<rect x="150" y="96.0" width="97.9" height="12" rx="6.0" fill="#007aff"/>
+<text x="261.9270833333333" y="102" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="600" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#1d1d1f">$1.19</text>
+<text x="317.9270833333333" y="102" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="600" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#007aff">69% less</text>
+<text x="8" y="146" dominant-baseline="central" text-anchor="start" font-size="12" font-weight="400" letter-spacing="0" style="font-variant-numeric: tabular-nums" fill="#86868b">Illustrative: 6 searches, 3 edits, 1 debug, at list prices. Not a benchmark.</text>
+</svg>

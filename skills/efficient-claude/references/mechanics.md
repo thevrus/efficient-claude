@@ -3,7 +3,7 @@
 Reference detail behind the core rules in SKILL.md: versions, settings, env
 vars and per-provider differences. Load it when configuring Claude Code,
 debugging why a dispatch ran on the wrong model, or chasing a cache miss.
-Checked 4 December 2026 against Claude Code v2.1.337.
+Checked 15 December 2026 against Claude Code v2.1.347.
 
 ## Claude Code mechanics
 
@@ -16,7 +16,9 @@ Checked 4 December 2026 against Claude Code v2.1.337.
   came first and overrode everything.
 - An omitted `model` inherits the session model, and `default` is Opus 5.5 on
   every plan (Pro and Team Standard moved from Sonnet in v2.1.280), on the
-  API, and on AWS, Bedrock and Vertex. Microsoft Foundry defaults to Sonnet
+  API, and on Claude Platform on AWS, Bedrock and Google Cloud (both
+  Google's Agent Platform, formerly Vertex AI, and Anthropic-managed Claude
+  Models on Google Cloud). Microsoft Foundry defaults to Sonnet
   5.5 (v2.1.332; Sonnet 4.5 before). "Inherit" is never the cheap option.
   A subagent launched with no model keeps the model it started on when
   resumed, even after `/model` (v2.1.327).
@@ -26,9 +28,11 @@ Checked 4 December 2026 against Claude Code v2.1.337.
   the Agent tool takes an alias, not a full ID or `inherit`. Pin full IDs such as `claude-opus-5-5` only when reproducibility
   matters. Run `claude update` if `opus` still resolves to Opus 5.
 - Aliases resolve per provider (v2.1.332+). `opus` is Opus 5.5 everywhere.
-  `sonnet` is Sonnet 5.5 on Vertex and Foundry, Sonnet 4.6 on Claude Platform
-  on AWS, Sonnet 4.5 on Bedrock and Sonnet 5 on Bedrock Mantle. `haiku` is
-  Haiku 4.5 on all of them. The Build and Fallback rows are a weaker model on
+  `sonnet` is Sonnet 5.5 on Google Cloud (Agent Platform, formerly Vertex,
+  and Anthropic-managed) and Foundry, Sonnet 4.6 on Claude Platform on AWS,
+  Sonnet 4.5 on Bedrock and Sonnet 5 on Bedrock Mantle. `haiku` is Haiku 4.5
+  on all of them; `/model` lists Haiku 5.5 on Bedrock, Vertex and Foundry
+  from v2.1.339, but the alias does not move to it. The Build and Fallback rows are a weaker model on
   Bedrock and Claude Platform on AWS, and Scan is weaker off the Anthropic
   API; check before trusting them.
 - Effort values: `low`, `medium`, `high`, `xhigh`, `max` on Fable 5.2/5.1/5, Opus
@@ -119,8 +123,9 @@ Checked 4 December 2026 against Claude Code v2.1.337.
   through ordinary errors and timeouts, stop only at a deliberate blocker or a
   risky action". Effort can move
   mid-session on Opus 5.5, Fable 5.1 and later (v2.1.260+), Sonnet 5.5 and
-  Haiku 5.5 without a cache miss (API key or subscription; not on Bedrock,
-  Vertex, a Claude apps gateway, or HIPAA orgs). On every
+  Haiku 5.5 without a cache miss (API key or subscription; on Bedrock,
+  Google Cloud and a Claude apps gateway only from v2.1.347; not in HIPAA
+  orgs). On every
   other model an effort change is a cache miss.
 - The cache lives one hour on a subscription, five minutes on an API key or
   once usage credits kick in; pin it with `promptCacheTtl` or

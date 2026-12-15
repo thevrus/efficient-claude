@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="236" viewBox="0 0 600 236" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Price per million tokens, input/output: Fable 5.2 $8/$40, Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 (40x cheaper than Opus).">
+<title>Price per million tokens, input/output: Fable 5.2 $8/$40, Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 (40x cheaper than Opus).</title>
+<text x="8" y="20" dominant-baseline="central" text-anchor="start" font-size="22" font-weight="700" letter-spacing="-0.4" style="font-variant-numeric: tabular-nums" fill="#f5f5f7">Same tokens, very different price</text>
+<text x="8" y="80.0" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="500" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#f5f5f7">Fable 5.2</text>
+<rect x="150" y="74.0" width="250.0" height="12" rx="6.0" fill="#8e8e93"/>
+<text x="414.0" y="80.0" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="600" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#f5f5f7">$8 / $40</text>
+<text x="592" y="80.0" dominant-baseline="central" text-anchor="end" font-size="15" font-weight="400" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#98989d">2x Opus</text>
+<text x="8" y="112.0" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="500" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#f5f5f7">Opus 5.5</text>
+<rect x="150" y="106.0" width="125.0" height="12" rx="6.0" fill="#8e8e93"/>
+<text x="289.0" y="112.0" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="600" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#f5f5f7">$4 / $20</text>
+<text x="592" y="112.0" dominant-baseline="central" text-anchor="end" font-size="15" font-weight="400" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#98989d">the default</text>
+<text x="8" y="144.0" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="500" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#f5f5f7">Sonnet 5.5</text>
+<rect x="150" y="138.0" width="62.5" height="12" rx="6.0" fill="#8e8e93"/>
+<text x="226.5" y="144.0" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="600" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#f5f5f7">$2 / $10</text>
+<text x="592" y="144.0" dominant-baseline="central" text-anchor="end" font-size="15" font-weight="400" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#98989d">½ the price</text>
+<text x="8" y="176.0" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="500" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#f5f5f7">Haiku 5.5</text>
+<rect x="150" y="170.0" width="12.0" height="12" rx="6.0" fill="#0a84ff"/>
+<text x="176" y="176.0" dominant-baseline="central" text-anchor="start" font-size="15" font-weight="600" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#f5f5f7">$0.10 / $0.50</text>
+<text x="592" y="176.0" dominant-baseline="central" text-anchor="end" font-size="15" font-weight="600" letter-spacing="-0.2" style="font-variant-numeric: tabular-nums" fill="#0a84ff">40x cheaper</text>
+<text x="8" y="218" dominant-baseline="central" text-anchor="start" font-size="12" font-weight="400" letter-spacing="0" style="font-variant-numeric: tabular-nums" fill="#98989d">Per 1M tokens, input / output, list price 15 Dec 2026. Haiku: under 100K context.</text>
+</svg>

@@ -66,7 +66,8 @@ def main():
         pinned = pins_model(plugin_agents, st[len(name) + 1:])
     else:
         cwd = Path(data.get("cwd") or os.getcwd())
-        dirs = [cwd / ".claude" / "agents", Path.home() / ".claude" / "agents"]
+        user = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+        dirs = [cwd / ".claude" / "agents", user / "agents"]
         pinned = pins_model([f for d in dirs if d.is_dir() for f in sorted(d.glob("*.md"))], st)
     if pinned:
         return 0

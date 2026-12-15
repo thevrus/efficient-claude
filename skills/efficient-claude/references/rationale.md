@@ -1,6 +1,6 @@
 # Why the routing table looks like this
 
-Last checked: 4 December 2026 (Claude Code v2.1.337); no model has shipped
+Last checked: 15 December 2026 (Claude Code v2.1.347); no model has shipped
 since Fable 5.2 (9 November), Sonnet 5.5 (28 September) and Haiku 5.5 (7
 October), and every price below was re-confirmed. Three kinds of evidence are
 mixed here and labeled so you know which to trust after the next release.
@@ -41,8 +41,9 @@ model guide now says the same sentence with "Fable 5.2".
 - Anthropic's escalation heuristic ("did it not know enough, or not try hard
   enough") and its advice to check context and tools before turning either
   dial. https://claude.com/blog/claude-model-and-effort-level-in-claude-code
-- `default` is Opus 5.5 on Pro, Max, Team, Enterprise, the API, AWS, Bedrock
-  and Vertex from v2.1.280 (Pro and Team Standard were Sonnet 5 before).
+- `default` is Opus 5.5 on Pro, Max, Team, Enterprise, the API, Claude
+  Platform on AWS, Bedrock and both Google Cloud providers from v2.1.280 (Pro
+  and Team Standard were Sonnet 5 before).
   `opus` resolves to Opus 5.5 from v2.1.280. Effort levels per model and the
   per-model saved-effort rule. No Fable model is the default anywhere.
   https://code.claude.com/docs/en/model-config
@@ -94,6 +95,19 @@ model guide now says the same sentence with "Fable 5.2".
   `CLAUDE_CODE_SUBAGENT_EFFORT` (2.1.315+) sets their default effort.
   https://code.claude.com/docs/en/sub-agents
   https://code.claude.com/docs/en/model-config
+- Claude Code v2.1.338-2.1.347: Claude is "less likely to pick a costlier
+  model than your session's without being asked" (2.1.339), so unpinned
+  subagents drift up less, but they still inherit the session model;
+  `/model` lists Haiku 5.5 on Bedrock, Vertex and Foundry while the `haiku`
+  alias stays Haiku 4.5 there (2.1.339); tool, permission and Stop hooks
+  receive `model` and `context_window.context_window_size` (2.1.345);
+  changing effort keeps the prompt cache on Bedrock, Google Cloud and the
+  Claude apps gateway with newer models (2.1.347). Google Cloud has two
+  Claude providers: Agent Platform (formerly Vertex AI) and Anthropic-managed
+  Claude Models on Google Cloud (per the docs, not a changelog entry). No
+  model or price change since 4 December.
+  https://code.claude.com/docs/en/google-vertex-ai
+  https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md
 
 ## Anthropic launch-day benchmarks (vendor-run, re-verify)
 

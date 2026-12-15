@@ -4,7 +4,7 @@ description: "Load before every Agent or Task call, subagent spawn, workflow or 
 license: MIT
 metadata:
   author: thevrus
-  version: "1.5.1"
+  version: "1.5.2"
 ---
 
 # Efficient Claude
@@ -169,7 +169,7 @@ or debugging. The rules that change a dispatch:
   omitted `model` inherits the session model, `default` is Opus 5.5, so
   "inherit" is never the cheap option.
 - Off the Anthropic API `haiku` is still Haiku 4.5, and `sonnet` is 4.x on
-  Bedrock and Claude Platform on AWS (5.5 on Vertex and Foundry); check
+  Bedrock and Claude Platform on AWS (5.5 on Google Cloud and Foundry); check
   before trusting the Scan, Build and Fallback rows there.
 - Built-in `Explore` runs on the session model; a user agent named `Explore`
   with `model: haiku` replaces it; the plugin's hook pins bare `Explore` to
@@ -250,6 +250,11 @@ or debugging. The rules that change a dispatch:
   grade it; the reviewer is an isolated agent that never saw the build. Hand
   it the bare claim and the diff, not the worker's reasoning, or it inherits
   the worker's blind spot while following the rule to the letter.
+- **Re-review carries the rulings.** When a FIX-FIRST leads to another gate
+  pass, hand the fresh reviewer the findings you rejected, one line each
+  with the reason, and tell it not to raise them again without a new concrete
+  case. These are settled rulings, not the worker's reasoning; without them
+  each round re-litigates the last one at the reviewer's price.
 
 ## Handoff packet for any delegated task
 
