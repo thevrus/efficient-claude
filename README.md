@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon.png" alt="efficient-claude" width="96">
+  <img src="assets/icon.png" alt="efficient-claude" width="160">
 </p>
 
 # efficient-claude
