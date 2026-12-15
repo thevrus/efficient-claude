@@ -21,7 +21,7 @@ Needs Claude Code 2.1.292+. Codex, Cursor, OpenCode: `npx skills add thevrus/eff
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/evals-dark.svg">
-  <img src="assets/evals.svg" alt="Eval results: 30 of 30 runs routed to the right model with efficient-claude, 4 of 30 without." width="600">
+  <img src="assets/evals.svg" alt="Eval results: 30 of 30 runs routed to the right model with efficient-claude, 6 of 30 without." width="600">
 </picture>
 
 ## How to use it

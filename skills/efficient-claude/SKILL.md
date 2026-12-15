@@ -1,10 +1,10 @@
 ---
 name: efficient-claude
-description: "Load before every Agent or Task call, subagent spawn, workflow or routine, and before choosing a model or effort for delegated work, even when the user names the agent or asks for a cheap one. Routes each task to the cheapest Claude model and effort that still does it right (haiku, sonnet, opus, fable), keeps auth, security, money and data work at Reason or above, and goes straight to Fable when the stakes demand it. Companion to efficient-fable (WHAT to delegate; this says WHICH model)."
+description: "Load before every Agent or Task call, subagent spawn, workflow or routine, and before choosing a model or effort for delegated work, even when the user names the agent or asks for a cheap one. Makes Claude plans and token budgets last longer: routes each task to the cheapest model and effort that still does it right (haiku, sonnet, opus, fable), keeps auth, security, money and data work at Reason or above, and goes to Fable when the stakes demand it. Companion to efficient-fable (WHAT to delegate; this says WHICH model)."
 license: MIT
 metadata:
   author: thevrus
-  version: "1.5.2"
+  version: "1.5.3"
 ---
 
 # Efficient Claude
