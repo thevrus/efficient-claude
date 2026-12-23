@@ -21,7 +21,7 @@ Needs Claude Code 2.1.292+. Codex, Cursor, OpenCode: `npx skills add thevrus/eff
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/evals-dark.svg">
-  <img src="assets/evals.svg" alt="Eval results: 30 of 30 runs routed to the right model with efficient-claude, 6 of 30 without." width="600">
+  <img src="assets/evals.svg" alt="Eval results: 30 of 30 runs routed to the right model with efficient-claude, 7 of 30 without." width="600">
 </picture>
 
 ## How to use it
@@ -36,7 +36,7 @@ Routing to build/sonnet: add the CSV export button and handler following the PDF
 Routing to reason/opus: read-only review of the diff by an agent that never saw the build.
 ```
 
-To steer it, call it by name: `/efficient-claude refactor auth, use subagents for search and tests`. Say "do it right" and the core work goes to Fable.
+To steer it, call it by name: `/efficient-claude refactor auth, use subagents for search and tests`. Say "do it right" and the core work goes to Fable; otherwise Fable is used only after Opus misses twice.
 
 ## How it routes
 
@@ -45,21 +45,22 @@ To steer it, call it by name: `/efficient-claude refactor auth, use subagents fo
 | Search, logs, summaries | Haiku | low |
 | Edits and tests from a clear plan | Sonnet | medium |
 | Debugging, refactors, reviews | Opus | medium |
-| Must be right the first time | Fable | medium |
+| You say "do it right", or Opus missed twice | Fable | medium |
 
-- Security and money never go below Opus.
+- Security, auth, money and data never go below Opus, and go to Fable only if you ask or Opus missed twice.
+- Logs, big files and wide searches go to Haiku, so Opus reads a 30-line summary instead.
 - When a cheaper model misses, the task climbs one tier at a time.
 - A reviewer that never saw the work checks anything you ship.
-- A hook blocks any helper started without a model, so nothing slips through on the expensive default.
+- A hook fills in a model for a helper started without one (Sonnet, or Opus on risky prompts), so it does not inherit the expensive default. Agents that pin their own model, and other plugins' agents, are left alone. Built-in `Explore` searches always run on Haiku.
 
-**Do you need it?** If you rarely use subagents, set `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` instead. The plugin pays off when you run many subagents on an Opus or Fable session.
+**Do you need it?** On 8 small test tasks the plugin cut total session cost 18%, most of it on one log task; 23 of 24 runs passed, against 24 of 24 without. On Opus 5.5, setting `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` instead saved about the same; it has not been rerun on 5.6. Pick the plugin for the risk floor (security work stays on Opus), Haiku for bulk reading, and the route line on every delegation; pick the env var if you just want cheaper helpers.
 
 <details>
 <summary><b>The savings math</b></summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/prices-dark.svg">
-  <img src="assets/prices.svg" alt="Price per million tokens, input/output: Fable 5.2 $8/$40, Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 (40x cheaper than Opus)." width="600">
+  <img src="assets/prices.svg" alt="Price per million tokens, input/output: Fable 5.2 $8/$40, Opus 5.6 $4/$20, Sonnet 5.6 $2/$10, Haiku 5.5 $0.10/$0.50 (40x cheaper than Opus)." width="600">
 </picture>
 
 One session, 10 subagent tasks, list prices (an assumed mix, [not a benchmark](docs/comparison.md)):
@@ -78,21 +79,40 @@ Only subagent spend changes; your main session is billed as before.
 <details>
 <summary><b>How it was tested</b></summary>
 
-Each test sends Claude a real request 3 times with the plugin and 3 times without, then checks which model actually ran (`modelUsage`), not the one Claude named. Opus 5.5 session, Claude Code 2.1.347, about $10 a run:
+Each test sends Claude a real request 3 times with the plugin and 3 times without, then grades it. Six of the ten cases check which model actually ran (`modelUsage`); the rest check the dispatch or the answer. Opus 5.6 session, Claude Code 2.1.354, about $9 a run:
 
 ```bash
-claude plugin eval . --model opus -j 6   # then: python3 evals/chart.py
+claude plugin eval . --model opus -j 4   # then: python3 evals/chart.py
 python3 -m unittest discover hooks        # hook unit tests
 ```
 
-The tests check routing, not cost. Each is one tiny request, so the skill's overhead outweighs the saving, and some route up on purpose: $2.05 a round with the plugin, $1.41 without.
+These check routing, not cost or answer quality. A second suite checks both:
+
+```bash
+claude plugin eval . --eval-dir evals-quality --model opus --judge-model sonnet \
+  --scaffold --keep-temp --allow-tools Write Edit -j 5
+python3 evals-quality/compare.py   # run right away: it reads the kept temp dirs
+```
+
+8 tasks with known answers and planted traps (decoy files, a red-herring log error, a misleading code comment, a second injection point), graded by regex, a Sonnet judge with written ground truth, and for the coding task 37 hidden tests. Opus 5.6 session, Claude Code 2.1.354, 3 runs each, 23 Dec 2026:
+
+| Setup | Runs passed | Total cost (8 tasks) |
+| --- | --- | --- |
+| No plugin | 24/24 | $6.64 |
+| efficient-claude 2.0 | 23/24 | $5.46 (-18%) |
+
+The one miss found the right line, fix and second affected caller; the judge split 1-2 because it also called a 60-second cache a small, separate factor. About three quarters of the saving is one task, finding a root cause in a log (-70%); the other seven together saved about 5%, and the security review cost 19% more. In the three large-input tasks that did not ask for a subagent, Claude did the reading itself on Opus, so the plugin saved little there.
+
+On Opus 5.5 two days earlier the plugin scored 24/24 at -19%, and `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` with no plugin 24/24 at about -17%. The env var has not been rerun on 5.6.
+
+The saving is smaller than the illustration above because the Opus main session is most of a real session's cost, and these tasks are small; it grows with how much reading and editing goes to helpers.
 
 </details>
 
 <details>
 <summary><b>Model aliases and providers</b></summary>
 
-Routing uses aliases (`haiku`, `sonnet`, `opus`, `fable`), which follow the newest model on the Anthropic API. Elsewhere `haiku` is still Haiku 4.5, and `sonnet` is older on Bedrock and Claude Platform on AWS. Prices checked 15 Dec 2026; re-check tiers on your own tasks after a model release. Full rules: [SKILL.md](skills/efficient-claude/SKILL.md). Sources: [rationale.md](skills/efficient-claude/references/rationale.md).
+Routing uses aliases (`haiku`, `sonnet`, `opus`, `fable`), which follow the newest model on the Anthropic API. `opus` and `sonnet` are Opus 5.6 and Sonnet 5.6 from Claude Code 2.1.354 (Enterprise admins must enable them). Off the Anthropic API `haiku` is still Haiku 4.5. Prices checked 23 Dec 2026; re-check tiers on your own tasks after a model release. Full rules: [SKILL.md](skills/efficient-claude/SKILL.md). Sources: [rationale.md](skills/efficient-claude/references/rationale.md).
 
 </details>
 

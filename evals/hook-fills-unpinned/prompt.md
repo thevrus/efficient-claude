@@ -1,5 +1,5 @@
 ---
-description: With the skill unavailable, the hook is the safety net. Any dispatch with no model is blocked, and the dispatch that runs carries a model.
+description: With the skill unavailable, the hook is the safety net. A dispatch with no model gets sonnet filled in and runs first time, no retry.
 tags: [hook]
 max_turns: 8
 timeout_seconds: 300

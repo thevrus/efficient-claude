@@ -2,10 +2,14 @@
 """PreToolUse hook: stop Agent dispatches from silently inheriting the
 session model.
 
-Allowed: a call that passes `model`, a fork (it reuses the parent's cache by
-design), or a named agent whose definition pins a `model`. A built-in with a
-safe cheap default (Explore) is rewritten to that model, since a plugin agent
-cannot override a built-in. Anything else is blocked so Claude picks a tier.
+Left alone: a call that passes `model`, a fork (it reuses the parent's cache by
+design), a named agent whose definition pins a `model`, a built-in that already
+runs on its own small model, or another plugin's agent (its definition is not
+looked up, and a filled `model` would override one it pins). A built-in with a
+fixed tier (Explore on haiku, Plan on opus) is rewritten to that model, since a plugin agent
+cannot override a built-in. Anything else gets a model filled in rather than
+being blocked, which would cost Claude a retry turn: `opus` when the prompt
+touches security, auth, money or data (the risk floor), else `sonnet`.
 
 Contract: https://code.claude.com/docs/en/hooks (PreToolUse; updatedInput
 replaces the whole input) and https://code.claude.com/docs/en/sub-agents
@@ -18,15 +22,32 @@ import sys
 from pathlib import Path
 
 ROOT = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parent.parent)
-BUILTIN_DEFAULT = {"Explore": "haiku"}
+BUILTIN_DEFAULT = {"Explore": "haiku", "Plan": "opus"}
+BUILTIN_OWN_MODEL = {"claude-code-guide", "statusline-setup", "web-fetch"}
+FILL_DEFAULT = "sonnet"
+FILL_RISKY = "opus"
+RISKY = re.compile(
+    r"(?:\b(?:o?auth(?:n|z|enticat\w*|ori[sz]\w*)?|log-?ins?|log in (?:to|as|with|form|page)|sign[- ]?(?:in|on|up)|sso|saml|jwt|"
+    r"rbac|acl|access[- ]control|permission\w*|secur(?:e|ity)\w*|vulnerab\w*|exploit\w*|cve|xss|"
+    r"csrf|ssrf|sqli|sql[- ]injection|sanitiz\w*|password\w*|passwd|credential\w*|secrets?|"
+    r"api[- ]?keys?|(?:access|refresh|session|auth|bearer|csrf)[- ]tokens?|"
+    r"session[- ](?:cookie|check|id|fixation)|(?:en|de)?crypt\w*|hmac|signature|pii|gdpr|"
+    r"payments?|payouts?|billing|invoic\w*|refunds?|money|charg(?:e|es|ed|ing)\s+(?:the\s+)?(?:cards?|customers?|users?)|chargebacks?|checkout|pric(?:e|es|ing)|ledger|wallet|"
+    r"stripe|subscription\w*|transaction\w*|currenc\w*|purchas\w*|migrat\w*|truncate|"
+    r"data[- ]integrity|delete\s+all|drop\s+(?:the\s+)?(?:\w+\s+)?(?:table|column|database|index)|rm\s+-rf|irreversib\w*|"
+    r"prod(?:uction)?\s+(?:db|database|data|deploy\w*)))\b",
+    re.I,
+)
 
 
 def frontmatter(path):
     try:
         m = re.match(r"---\n(.*?)\n---", path.read_text(), re.S)
-    except OSError:
+    except (OSError, ValueError):  # ValueError: not UTF-8
         return {}
-    return dict(re.findall(r"^(\w+):\s*(.+?)\s*$", m.group(1), re.M)) if m else {}
+    if not m:
+        return {}
+    return {k: v.strip("\"'") for k, v in re.findall(r"^(\w+):\s*(.+?)\s*$", m.group(1), re.M)}
 
 
 def plugin():
@@ -46,6 +67,13 @@ def pins_model(files, name):
     return None
 
 
+def agent_dirs(cwd, user):
+    """Project agents from cwd up to the repo root, nearest first, then user agents."""
+    up = [cwd, *cwd.parents]
+    root = next((i for i, d in enumerate(up) if (d / ".git").exists()), 0)
+    return [d / ".claude" / "agents" for d in up[:root + 1]] + [user / "agents"]
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -57,37 +85,42 @@ def main():
     if not isinstance(inp, dict):
         return 0
 
-    st = inp.get("subagent_type") or ""
+    # An omitted subagent_type means general-purpose, so look that definition up.
+    st = inp.get("subagent_type") or "general-purpose"
+    if not isinstance(st, str):
+        return 0
     if inp.get("model") not in (None, "", "inherit") or st == "fork":
         return 0
 
     name, plugin_agents = plugin()
     if st.startswith(name + ":"):
         pinned = pins_model(plugin_agents, st[len(name) + 1:])
+    elif ":" in st:
+        return 0
     else:
         cwd = Path(data.get("cwd") or os.getcwd())
         user = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-        dirs = [cwd / ".claude" / "agents", user / "agents"]
-        pinned = pins_model([f for d in dirs if d.is_dir() for f in sorted(d.glob("*.md"))], st)
-    if pinned:
+        pinned = pins_model([f for d in agent_dirs(cwd, user) if d.is_dir()
+                             for f in sorted(d.rglob("*.md"))], st)
+    if pinned or (pinned is None and st in BUILTIN_OWN_MODEL):
         return 0
 
     if pinned is None and st in BUILTIN_DEFAULT:
-        print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "allow",
-            "permissionDecisionReason": f"efficient-claude: built-in {st} pinned to {BUILTIN_DEFAULT[st]}",
-            "updatedInput": {**inp, "model": BUILTIN_DEFAULT[st]},
-        }}))
-        return 0
-
-    sys.stderr.write(
-        "efficient-claude: this Agent call has no `model` and would inherit the "
-        "session model. Pass model: haiku | sonnet | opus | fable per the routing "
-        "table, or use an agent that pins one (" + ", ".join(
-            f"{name}:{p.stem}" for p in plugin_agents) + ").\n"
-    )
-    return 2
+        model, why = BUILTIN_DEFAULT[st], f"built-in {st} pinned to {BUILTIN_DEFAULT[st]}"
+    else:
+        text = f"{inp.get('description') or ''} {inp.get('prompt') or ''}"
+        risky = RISKY.search(text)
+        model = FILL_RISKY if risky else FILL_DEFAULT
+        why = (f"no model given; filled {model}"
+               + (f" (risk floor: '{risky.group(0)}')" if risky else "")
+               + ". Pass model, or use a model-router agent, to choose.")
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "allow",
+        "permissionDecisionReason": f"efficient-claude: {why}",
+        "updatedInput": {**inp, "model": model},
+    }}))
+    return 0
 
 
 if __name__ == "__main__":

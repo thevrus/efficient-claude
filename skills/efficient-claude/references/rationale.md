@@ -1,8 +1,8 @@
 # Why the routing table looks like this
 
-Last checked: 15 December 2026 (Claude Code v2.1.347); no model has shipped
-since Fable 5.2 (9 November), Sonnet 5.5 (28 September) and Haiku 5.5 (7
-October), and every price below was re-confirmed. Three kinds of evidence are
+Last checked: 23 December 2026 (Claude Code v2.1.354). Opus 5.6 and Sonnet 5.6
+(21 December) have their own section near the end; the notes naming 5.5 were
+written before them, and the 5.6 prices are the same. Three kinds of evidence are
 mixed here and labeled so you know which to trust after the next release.
 
 ## Documented by Anthropic
@@ -171,6 +171,8 @@ Pre-Opus 5.5:
 
 ## Why Reason moved from Fable low to Opus 5.5 medium
 
+(History. Since 2.0 Fable runs only on request or after two Opus misses.)
+
 Fable 5.1 at low was the Reason tier because its cache reads ($0.25) were
 close to Sonnet's and it out-scored Opus 5. Opus 5.5 now matches Fable 5.1 on
 the vendor's own coding benchmarks at $20 output instead of $50 and $0.20
@@ -180,6 +182,8 @@ the cases Anthropic itself names: unsupervised long runs, no pattern in the
 codebase, many coordinated subagents, or Opus at high failing twice.
 
 ## Why unsupervised runs with a verifier moved to Opus
+
+(History. Since 2.0 unverified long runs start on Opus at high too.)
 
 The HAProxy rewrite above is a long unsupervised run against an existing
 test suite, and Opus 5.5 at medium beat Fable 5.1 on time and cost.
@@ -191,8 +195,8 @@ promotes a verified run only after it stalls.
 
 Keep 5-10 tasks you know the right answer to, one per tier. When a model
 ships, run each at the tier the table prescribes and one tier below. Move the
-tier boundary only when the cheaper run fails the same way twice. Sonnet 5.5
-and Haiku 5.5 have shipped and are not yet re-ranked here; Sonnet 5.5 at
+tier boundary only when the cheaper run fails the same way twice. Sonnet 5.6
+and Haiku 5.5 have shipped and are not yet re-ranked here; Sonnet 5.6 at
 high for read-only review is the first candidate to test.
 
 ## Fable 5.2 (9 November 2026), documented, not yet re-ranked
@@ -217,6 +221,27 @@ high for read-only review is the first candidate to test.
   subset about 97% pass at ~$0.17/task vs 95.3% at ~$0.29 with all at high
   (needs automatic checks). Vendor-adjacent, one subset.
   https://claude.dev/blog/which-claude-model-should-you-build-with/
+
+## Opus 5.6 and Sonnet 5.6 (21 December 2026), both suites rerun
+
+- Same prices as 5.5: Opus $4 / $20 / $0.20, Sonnet $2 / $10 / $0.10. Default
+  effort `medium` for both; Anthropic says to re-test levels, since a level is
+  not the same amount of thinking as on 5.5.
+  https://platform.claude.com/docs/en/about-claude/pricing
+- Vendor-run: Opus 5.6 beats Fable 5.2 on FrontierCode 2.0 (57.6% vs 50.2%,
+  Opus 5.5 47.3%), Terminal-Bench 4.1 (73.0 / 68.0 / 69.2) and the AA
+  Intelligence Index (65 / 62 / 55). Cost per task "similar or lower" than 5.5
+  at default effort. Sonnet 5.6 costs about 10% more than 5.5 in Claude Code.
+  https://www.anthropic.com/news/claude-opus-5-6
+- Independent cost results conflict: 1.1-2.9x more per job in one five-job
+  test, 44% less in another (search summaries, pages not read in full).
+  https://contextbolt.com/blog/opus-5-6-vs-opus-5-5/
+  https://computingforgeeks.com/claude-opus-5-6-sonnet-5-6-released-features-benchmarks/
+- Our rerun, 3 runs a case: routing 30/30 with the plugin, 7/30 without.
+  Quality 23/24 with, 24/24 without, cost -18% ($5.46 vs $6.64); about three
+  quarters of that is one log task.
+- Effect on the table: none. It strengthens Opus as the default for security
+  and money, with Fable on request. Not tested: one tier below on each row.
 
 ## X, 10 November - 4 December 2026 (individual posts, re-verify)
 

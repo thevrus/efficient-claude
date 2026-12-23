@@ -1,6 +1,6 @@
 ---
 name: reason
-description: Hard judgment in an isolated context. Root-cause debugging, multi-file refactor design, reconciling conflicting reports, security or money paths, architecture tradeoffs.
+description: Hard judgment in an isolated context. Root-cause debugging, multi-file refactor design, reconciling conflicting reports, code and security reviews, auth, money and data paths, architecture tradeoffs.
 model: opus
 effort: medium
 maxTurns: 40

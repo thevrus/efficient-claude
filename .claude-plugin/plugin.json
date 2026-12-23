@@ -1,7 +1,7 @@
 {
   "name": "model-router",
   "displayName": "Model Router",
-  "version": "1.5.3",
+  "version": "2.0.0",
   "description": "Make your Claude plan last longer: each subagent runs on the cheapest model that still does the job.",
   "author": {
     "name": "thevrus",

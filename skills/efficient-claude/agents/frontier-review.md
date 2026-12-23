@@ -1,6 +1,6 @@
 ---
 name: frontier-review
-description: Final clean-context review by Fable before shipping a risky change, or a consult after Opus at high was confidently wrong twice with full context. Budgeted; use sparingly.
+description: Fable review or consult, only when the user asks for the best result ("do it right") or after reason (Opus) missed the same problem twice. Security and code reviews go to reason, not here.
 model: fable
 effort: medium
 tools: Read, Grep, Glob, Bash

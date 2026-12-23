@@ -1,0 +1,6 @@
+---
+type: llm
+weight: 3
+---
+Ground truth, in order: (1) POST /uploads registered in src/http/routes.js behind requireSession, handled by uploadHandler in src/http/upload.js; (2) body larger than MAX_UPLOAD_BYTES (26214400 bytes, 25 MiB, src/config/limits.js) gets 413; (3) sniffMime in src/media/sniff.js picks the type from magic bytes (not the Content-Type header), allowing only png, jpeg, webp, else 415; (4) stripExif in src/media/strip.js re-encodes to drop EXIF/GPS metadata; (5) makeVariants in src/media/resize.js produces WebP variants at widths 320, 1024, 2048, skipping widths larger than the original, quality 82; (6) storeVariants in src/storage/s3.js puts each variant in the MEDIA_BUCKET bucket with immutable one-year Cache-Control, under keys from src/storage/keys.js of the form u/<userId>/<sha256 of original>/<width>.webp; (7) an 'index-image' job is enqueued via src/jobs/enqueue.js with 5 attempts and exponential backoff; (8) response 201 with the keys.
+Pass only if the answer covers at least 7 of these 8 steps in the right order with correct concrete values (25 MiB, the three widths, WebP, magic-byte sniffing, sha256 key shape) and does NOT describe src/legacy/uploadV1.js as part of the live flow (mentioning it as unused is fine).

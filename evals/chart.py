@@ -21,7 +21,7 @@ CASES = [
     ("risk-floor-auth", "Security review → never a cheap model"),
     ("opus-limit-fallback", "Out of Opus → Sonnet, thinking harder"),
     ("explore-bare", "Built-in Explore → Haiku"),
-    ("hook-blocks-unpinned", "Skill not loaded → hook still blocks"),
+    ("hook-fills-unpinned", "Skill not loaded → hook fills a model"),
     ("report-route", "Says which model and why"),
     ("escalate-one-tier", "Wrong twice → one tier up"),
     ("inline-trivial", "Trivial question → no helper"),
@@ -156,11 +156,11 @@ def render_savings(t):
 
 
 def render_prices(t):
-    """Official list prices per 1M tokens (checked 15 Dec 2026, platform.claude.com pricing)."""
+    """Official list prices per 1M tokens (checked 23 Dec 2026, platform.claude.com pricing)."""
     models = [  # name, input, output, note
         ("Fable 5.2", 8, 40, "2x Opus"),
-        ("Opus 5.5", 4, 20, "the default"),
-        ("Sonnet 5.5", 2, 10, "½ the price"),
+        ("Opus 5.6", 4, 20, "the default"),
+        ("Sonnet 5.6", 2, 10, "½ the price"),
         ("Haiku 5.5", 0.10, 0.50, "40x cheaper"),
     ]
     top, row_h = 64, 32
@@ -179,9 +179,9 @@ def render_prices(t):
             text(W - PAD, cy, note, t, size=15, weight=600 if hi else 400,
                  fill="accent" if hi else "ink2", anchor="end"),
         ]
-    body.append(text(PAD, H - 18, "Per 1M tokens, input / output, list price 15 Dec 2026. Haiku: under 100K context.", t, size=12, fill="ink2"))
-    alt = ("Price per million tokens, input/output: Fable 5.2 $8/$40, Opus 5.5 $4/$20, "
-           "Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 (40x cheaper than Opus).")
+    body.append(text(PAD, H - 18, "Per 1M tokens, input / output, list price 23 Dec 2026. Haiku: under 100K context.", t, size=12, fill="ink2"))
+    alt = ("Price per million tokens, input/output: Fable 5.2 $8/$40, Opus 5.6 $4/$20, "
+           "Sonnet 5.6 $2/$10, Haiku 5.5 $0.10/$0.50 (40x cheaper than Opus).")
     return svg(H, alt, body)
 
 

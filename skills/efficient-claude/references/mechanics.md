@@ -3,7 +3,7 @@
 Reference detail behind the core rules in SKILL.md: versions, settings, env
 vars and per-provider differences. Load it when configuring Claude Code,
 debugging why a dispatch ran on the wrong model, or chasing a cache miss.
-Checked 15 December 2026 against Claude Code v2.1.347.
+Checked 23 December 2026 against Claude Code v2.1.354.
 
 ## Claude Code mechanics
 
@@ -14,40 +14,41 @@ Checked 15 December 2026 against Claude Code v2.1.347.
   per-invocation `model` > agent frontmatter `model` >
   `CLAUDE_CODE_SUBAGENT_MODEL` env > session model. Before v2.1.251 the env var
   came first and overrode everything.
-- An omitted `model` inherits the session model, and `default` is Opus 5.5 on
-  every plan (Pro and Team Standard moved from Sonnet in v2.1.280), on the
+- An omitted `model` inherits the session model, and `default` is Opus 5.6 from
+  v2.1.354 on every plan except Enterprise (Opus 5.5 until an admin allows 5.6), on the
   API, and on Claude Platform on AWS, Bedrock and Google Cloud (both
   Google's Agent Platform, formerly Vertex AI, and Anthropic-managed Claude
   Models on Google Cloud). Microsoft Foundry defaults to Sonnet
-  5.5 (v2.1.332; Sonnet 4.5 before). "Inherit" is never the cheap option.
+  5.6. "Inherit" is never the cheap option.
   A subagent launched with no model keeps the model it started on when
   resumed, even after `/model` (v2.1.327).
-- Aliases: `haiku`, `sonnet`, `opus` (Opus 5.5 from v2.1.280, Opus 5 before),
+- Aliases: `haiku`, `sonnet`, `opus` (Opus 5.6 from v2.1.354, Opus 5.5 before),
   `fable` (Fable 5.2 from v2.1.321), `best` (the same model as `opus` from
   v2.1.321; Fable before that), `opusplan`, `default`. A per-call `model` on
-  the Agent tool takes an alias, not a full ID or `inherit`. Pin full IDs such as `claude-opus-5-5` only when reproducibility
-  matters. Run `claude update` if `opus` still resolves to Opus 5.
-- Aliases resolve per provider (v2.1.332+). `opus` is Opus 5.5 everywhere.
-  `sonnet` is Sonnet 5.5 on Google Cloud (Agent Platform, formerly Vertex,
-  and Anthropic-managed) and Foundry, Sonnet 4.6 on Claude Platform on AWS,
-  Sonnet 4.5 on Bedrock and Sonnet 5 on Bedrock Mantle. `haiku` is Haiku 4.5
+  the Agent tool takes an alias, not a full ID or `inherit`. Pin full IDs such as `claude-opus-5-6` only when reproducibility
+  matters. Run `claude update` if `opus` still resolves to Opus 5.5.
+- Aliases resolve per provider. From v2.1.354 `opus` is Opus 5.6 and `sonnet`
+  Sonnet 5.6 on Claude Platform on AWS, Bedrock, Google Cloud and Foundry.
+  Some Bedrock regions keep an older version, and the docs table and the
+  changelog disagree on Mantle. A Claude apps gateway sets its own. `haiku` is Haiku 4.5
   on all of them; `/model` lists Haiku 5.5 on Bedrock, Vertex and Foundry
-  from v2.1.339, but the alias does not move to it. The Build and Fallback rows are a weaker model on
-  Bedrock and Claude Platform on AWS, and Scan is weaker off the Anthropic
-  API; check before trusting them.
+  from v2.1.339, but the alias does not move to it. Scan is weaker off the Anthropic API;
+  check before trusting it.
+- Opus 5.6 needs 30-day data retention unless the organization has confirmed
+  zero data retention. To stay on 5.5, set `ANTHROPIC_DEFAULT_OPUS_MODEL`.
 - Effort values: `low`, `medium`, `high`, `xhigh`, `max` on Fable 5.2/5.1/5, Opus
-  5.5/5/4.8/4.7, Sonnet 5.5/5, Haiku 5.5. Opus 4.6 and Sonnet 4.6 take only
+  5.6/5.5/5/4.8/4.7, Sonnet 5.6/5.5/5, Haiku 5.5. Opus 4.6 and Sonnet 4.6 take only
   low, medium, high, max; an unsupported level falls back to the highest
   supported one below it. Levels are calibrated per model, so `medium` on
-  Opus 5.5 is not `medium` on Sonnet 5.5. Effort in agent frontmatter
+  Opus 5.6 is not `medium` on Sonnet 5.6 or on Opus 5.5. Effort in agent frontmatter
   overrides the session `/effort` while that agent runs, but not
   `CLAUDE_CODE_EFFORT_LEVEL`. A top-level `effortLevel` in user settings is
-  ignored for Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2 and newer; set
+  ignored for Opus 5.5+, Sonnet 5.5+, Haiku 5.5, Fable 5.2 and newer; set
   per-model levels under `modelSettings`. `max` is not accepted in either
   key. `CLAUDE_CODE_SUBAGENT_EFFORT` (v2.1.315+) sets a default effort for
   subagents and workflow agents that carry none; it does not apply to forks,
   forked skills or teammates.
-- Thinking is always on for Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable
+- Thinking is always on for Opus 5.5+, Sonnet 5.5+, Haiku 5.5 and the Fable
   models; effort is the only dial. Haiku 4.5 (still the `haiku` target on
   Bedrock, Vertex and Foundry) has no effort dial; do not set `effort` on a
   Haiku agent there, and drop `effort: low` from the bundled `scan` and
@@ -61,8 +62,11 @@ Checked 15 December 2026 against Claude Code v2.1.347.
   plugin agents sit lowest in precedence and are namespaced, so the bundled
   one is `model-router:Explore` and the built-in stays. The plugin's
   PreToolUse hook covers this by rewriting bare `Explore` calls to
-  `model: haiku` (`updatedInput`). The hook allows any agent whose definition
-  pins a `model` (plugin, project or user scope) and blocks the rest. Setting
+  `model: haiku` and bare `Plan` calls to `model: opus` (`updatedInput`). The hook leaves alone any agent
+  whose definition pins a `model` (this plugin, project or user scope), other
+  plugins' agents (it does not read their definitions, so an unpinned one
+  still inherits the session model) and built-ins that run on their own model
+  (`claude-code-guide`, `statusline-setup`, `web-fetch`). It fills the rest: `opus` when the prompt matches its risk words, else `sonnet`. Setting
   `CLAUDE_CODE_SUBAGENT_MODEL` alone does not move the built-in Explore or
   Plan agents; either define the override agent, or also set
   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (which flattens every tier).
@@ -103,11 +107,11 @@ Checked 15 December 2026 against Claude Code v2.1.347.
   session without a model switch and its cache reset. A Fable advisor bills
   usage credits on plans where Fable does. Experimental; Anthropic API,
   Claude Platform on AWS and Claude Models on Google Cloud only.
-- Safety classifiers can re-run a flagged Fable or Opus 5.5 request
+- Safety classifiers can re-run a flagged Fable or Opus 5.5+ request
   (cybersecurity, biology) on a fallback model. That is a model switch and a
   cache reset; expect it on security work.
-- Scheduled routines: monitors and digests are Scan; anything that drafts a
-  message for the user or touches money is Build; research with judgment is
+- Scheduled routines: monitors and digests are Scan; drafting a message for
+  the user is Build; anything touching money, and research with judgment, is
   Reason.
 - Browser work on a known flow is Build. Interpreting a page never seen before
   is Reason.
@@ -122,7 +126,7 @@ Checked 15 December 2026 against Claude Code v2.1.347.
   (about +30% output tokens) brief: "do not stop while owed work remains; work
   through ordinary errors and timeouts, stop only at a deliberate blocker or a
   risky action". Effort can move
-  mid-session on Opus 5.5, Fable 5.1 and later (v2.1.260+), Sonnet 5.5 and
+  mid-session on Opus 5.5+, Fable 5.1 and later (v2.1.260+), Sonnet 5.5+ and
   Haiku 5.5 without a cache miss (API key or subscription; on Bedrock,
   Google Cloud and a Claude apps gateway only from v2.1.347; not in HIPAA
   orgs). On every
@@ -139,7 +143,7 @@ Checked 15 December 2026 against Claude Code v2.1.347.
   five-minute cache it fires too late, so compact by hand before a break
   there.
 - `/clear` between unrelated tasks; it is free. `/compact` costs about one
-  request (roughly $0.25 at 150K context on Opus 5.5) and pays back in about
+  request (roughly $0.25 at 150K context on Opus 5.6) and pays back in about
   ten turns, so never compact right before finishing. `/rewind` truncates to an
   already-cached prefix. Auto-compact now defaults to about 400K tokens on
   most 1M-context models (v2.1.334, rolling out); `/autocompact 1M` opts out.
@@ -151,7 +155,8 @@ Checked 15 December 2026 against Claude Code v2.1.347.
   Fable 5.2 and $8/$40 on Opus 5.5, billed to usage credits on a
   subscription and per token on Console; not offered on Bedrock, Foundry or
   Claude Platform on AWS, and on Vertex for Fable 5.2 only, with conditions.
-  It keeps a separate cache from standard speed. Skip it unless latency
+  Opus 5.6 has it only on Google Cloud; on the
+  Anthropic API `/fast` uses Opus 5.5. It keeps a separate cache from standard speed. Skip it unless latency
   matters more than money.
 - Agent teams run each teammate as a separate Claude instance with its own
   context, roughly 7x the tokens of a normal session when teammates run in

@@ -3,9 +3,9 @@
 List-price arithmetic on an assumed workload. **Not a benchmark**: it shows
 what routing changes, not what you will save.
 
-Prices per million tokens, input / output (checked 10 Nov 2026, [pricing](https://platform.claude.com/docs/en/about-claude/pricing)): Haiku 5.5 $0.10 / $0.50, Sonnet 5.5 $2 / $10, Opus 5.5 $4 / $20, Fable 5.2 $8 / $40.
+Prices per million tokens, input / output (checked 23 Dec 2026, [pricing](https://platform.claude.com/docs/en/about-claude/pricing)): Haiku 5.5 $0.10 / $0.50, Sonnet 5.6 $2 / $10, Opus 5.6 $4 / $20, Fable 5.2 $8 / $40.
 
-Workload: one session with 10 subagent tasks, run on an Opus 5.5 session.
+Workload: one session with 10 subagent tasks, run on an Opus 5.6 session.
 
 | Subagent task | Count | Tokens in / out each | Routed to | All on Opus | Routed |
 | --- | --- | --- | --- | --- | --- |
