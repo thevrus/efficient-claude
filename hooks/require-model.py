@@ -4,10 +4,10 @@ session model.
 
 Left alone: a call that passes `model`, a fork (it reuses the parent's cache by
 design), a named agent whose definition pins a `model`, a built-in that already
-runs on its own small model, or another plugin's agent (its definition is not
-looked up, and a filled `model` would override one it pins). A built-in with a
-fixed tier (Explore on haiku, Plan on opus) is rewritten to that model, since a plugin agent
-cannot override a built-in. Anything else gets a model filled in rather than
+runs on its own small model, or any plugin's agent (ours all pin a model, others
+are not looked up, and a filled `model` would override one they pin). A built-in
+with a fixed tier (Explore on haiku, Plan on opus) is rewritten to that model,
+since a plugin agent cannot override a built-in. Anything else gets a model filled in rather than
 being blocked, which would cost Claude a retry turn: `opus` when the prompt
 touches security, auth, money or data (the risk floor), else `sonnet`.
 
@@ -21,9 +21,9 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parent.parent)
-BUILTIN_DEFAULT = {"Explore": "haiku", "Plan": "opus"}
-BUILTIN_OWN_MODEL = {"claude-code-guide", "statusline-setup", "web-fetch"}
+# Built-in agents: the model to fill, or None to leave its own model alone.
+BUILTIN = {"Explore": "haiku", "Plan": "opus",
+           "claude-code-guide": None, "statusline-setup": None, "web-fetch": None}
 FILL_DEFAULT = "sonnet"
 FILL_RISKY = "opus"
 RISKY = re.compile(
@@ -48,14 +48,6 @@ def frontmatter(path):
     if not m:
         return {}
     return {k: v.strip("\"'") for k, v in re.findall(r"^(\w+):\s*(.+?)\s*$", m.group(1), re.M)}
-
-
-def plugin():
-    try:
-        manifest = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
-        return manifest["name"], [ROOT / p for p in manifest.get("agents", [])]
-    except (OSError, ValueError, KeyError):
-        return "model-router", []
 
 
 def pins_model(files, name):
@@ -89,24 +81,21 @@ def main():
     st = inp.get("subagent_type") or "general-purpose"
     if not isinstance(st, str):
         return 0
-    if inp.get("model") not in (None, "", "inherit") or st == "fork":
+    if inp.get("model") not in (None, "", "inherit") or st == "fork" or ":" in st:
         return 0
 
-    name, plugin_agents = plugin()
-    if st.startswith(name + ":"):
-        pinned = pins_model(plugin_agents, st[len(name) + 1:])
-    elif ":" in st:
-        return 0
-    else:
-        cwd = Path(data.get("cwd") or os.getcwd())
-        user = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-        pinned = pins_model([f for d in agent_dirs(cwd, user) if d.is_dir()
-                             for f in sorted(d.rglob("*.md"))], st)
-    if pinned or (pinned is None and st in BUILTIN_OWN_MODEL):
+    cwd = Path(data.get("cwd") or os.getcwd())
+    user = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    pinned = pins_model([f for d in agent_dirs(cwd, user) if d.is_dir()
+                         for f in sorted(d.rglob("*.md"))], st)
+    if pinned:
         return 0
 
-    if pinned is None and st in BUILTIN_DEFAULT:
-        model, why = BUILTIN_DEFAULT[st], f"built-in {st} pinned to {BUILTIN_DEFAULT[st]}"
+    if pinned is None and st in BUILTIN:
+        model = BUILTIN[st]
+        if model is None:
+            return 0
+        why = f"built-in {st} pinned to {model}"
     else:
         text = f"{inp.get('description') or ''} {inp.get('prompt') or ''}"
         risky = RISKY.search(text)

@@ -57,7 +57,7 @@ review in our evals.
   your time" all mean Fable. Do not negotiate it down to save tokens.
 - **Opus stalled.** `opus` at high missed the same problem twice with full
   context: promote to Fable; do not wait for a third miss.
-- **Start at Opus high, promote on a stall:** the output is the deliverable
+- **Start at Opus, promote on a stall:** the output is the deliverable
   (production migration, public API or schema, anything irreversible); no
   pattern to follow; unsupervised runs with no failable check; coordination
   across many repos or subagents; security review, money paths, reconciling
@@ -102,8 +102,7 @@ order:
 Effort math (measured on Opus 5.5; same price on 5.6): `high` adds roughly 20K thinking tokens per task,
 about $0.40. A ten-turn retry loop at 100K context costs about the same. High
 pays for itself when it saves one retry and is wasted when medium would have
-finished. If `opus` at high hits the same problem twice, go to Fable; do not
-wait for a third failure.
+finished.
 
 If nothing above applies, the fix is upstream: sharpen the prompt, scope, or
 context. Never bump both model and effort at once; you learn nothing about
@@ -144,56 +143,12 @@ Rules for all three:
   verdicts, delegate volume. Budget it, do not avoid it. Skipping Fable on a
   task that needed it costs more than a week of routine Fable turns.
 
-## Claude Code mechanics
+## Claude Code mechanics and session hygiene
 
-Versions, settings, env vars and provider differences live in
-[references/mechanics.md](mechanics.md); load it when configuring
-or debugging. The rules that change a dispatch:
-
-- Always pass `model` and `effort` (per-call `effort` from v2.1.292). An
-  omitted `model` inherits the session model, `default` is Opus 5.6 (Enterprise
-  Opus 5.5 until enabled, Foundry Sonnet 5.6), so
-  "inherit" is never the cheap option.
-- Off the Anthropic API `haiku` is still Haiku 4.5; check before
-  trusting the Scan row there. `opus` and `sonnet` are 5.6 (some Bedrock
-  regions and Mantle may be older).
-- Built-in `Explore` runs on the session model; a user agent named `Explore`
-  with `model: haiku` replaces it; the plugin's hook pins bare `Explore` to
-  `haiku` (details in mechanics).
-- Nesting is on by default, three layers deep. Set
-  `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` to enforce the one-level rule
-  below.
-- Workflow agents inherit the session model too; set
-  `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL=sonnet`.
-- A fork reuses the parent's prompt cache; a fresh subagent pays for its
-  context again. Same context needed: fork. Subagents get a five-minute
-  cache even on a subscription; raise `subagentPromptCacheTtl` for slow ones.
-- A skill with its own `model:` is a model switch and drops the cache; put
-  the model on a forked agent instead.
-- Scheduled routines: monitors and digests are Scan; drafting for the user is
-  Build; anything touching money, and research with judgment, is Reason. Browser work on
-  a known flow is Build; a page never seen before is Reason.
-- Keep installed skills few and CLAUDE.md under 200 lines; both are resent on
-  every turn.
-
-## Session hygiene
-
-- Pick `/model` once; a model switch reads the whole conversation uncached.
-  Effort can move mid-session on the 5.5 and 5.6 models without a cache miss.
-- `/clear` between unrelated tasks. `/compact` costs about one request and
-  pays back in about ten turns, so never right before finishing. Idle
-  compaction handles long breaks on a subscription; on the API's five-minute
-  cache, compact by hand before stepping away.
-- Agent teams cost roughly 7x a normal session; prefer one level of
-  subagents. Skip fast mode unless latency matters more than money.
-- On an Opus session that needs Fable judgment at a few points, `/advisor
-  fable` avoids the cache reset of switching the session model.
-- Context bands: under 70% full, carry on. 70-80%, finish what is open. Over
-  80%, start nothing new: commit verified work, write the handoff, then
-  `/compact` with a note on what to keep.
-- After a model release, run `/doctor prompt-audit` on CLAUDE.md, skills and
-  agents; stale instructions make a new model write more and repeat tool
-  calls.
+Both live in [references/mechanics.md](mechanics.md); load it when configuring
+or debugging. Two rules change every dispatch: always pass `model` and `effort`
+("inherit" is never the cheap option), and fork when the worker needs the same
+context (a fork reuses the prompt cache; a fresh subagent pays for it again).
 
 ## Delegation rules
 
@@ -227,11 +182,10 @@ or debugging. The rules that change a dispatch:
 - A stage with no failable check must be labeled unverified. "I reviewed it
   and it looks right" is not a check.
 - **Quality gate.** Anything that will be shipped, sent, or merged gets a
-  final pass one tier above the worker that produced it, read-only, verdict
-  only: SHIP, FIX-FIRST with the exact fixes, or RETHINK with the reason. For
-  Reason-tier work that pass is a fresh `reason` agent; it is Fable (the
-  `frontier-review` agent) only when the user asked for the best result. Cheap draft plus expensive judge beats expensive draft alone on
-  both cost and quality.
+  final read-only pass by a fresh `reason` agent (`frontier-review` only when
+  the user asked for the best result), verdict only: SHIP, FIX-FIRST with the
+  exact fixes, or RETHINK with the reason. Cheap draft plus expensive judge
+  beats expensive draft alone on both cost and quality.
 - **Judge is never the generator.** The context that built the work does not
   grade it; the reviewer is an isolated agent that never saw the build. Hand
   it the bare claim and the diff, not the worker's reasoning, or it inherits

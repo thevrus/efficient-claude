@@ -163,6 +163,7 @@ def render_prices(t):
         ("Sonnet 5.6", 2, 10, "½ the price"),
         ("Haiku 5.5", 0.10, 0.50, "40x cheaper"),
     ]
+    fmt = (lambda v: f"${v:.2f}" if v < 1 else f"${v:g}")
     top, row_h = 64, 32
     H = top + row_h * len(models) + 44
     bw_max = 250
@@ -171,7 +172,6 @@ def render_prices(t):
         cy = top + i * row_h + row_h / 2
         bw = bw_max * out / 40
         hi = name.startswith("Haiku")
-        fmt = (lambda v: f"${v:.2f}" if v < 1 else f"${v:g}")
         body += [
             text(PAD, cy, name, t, size=15, weight=500),
             bar(BAR_X, cy, bw, t["accent"] if hi else t["gray"]),
@@ -180,8 +180,9 @@ def render_prices(t):
                  fill="accent" if hi else "ink2", anchor="end"),
         ]
     body.append(text(PAD, H - 18, "Per 1M tokens, input / output, list price 23 Dec 2026. Haiku: under 100K context.", t, size=12, fill="ink2"))
-    alt = ("Price per million tokens, input/output: Fable 5.2 $8/$40, Opus 5.6 $4/$20, "
-           "Sonnet 5.6 $2/$10, Haiku 5.5 $0.10/$0.50 (40x cheaper than Opus).")
+    alt = ("Price per million tokens, input/output: "
+           + ", ".join(f"{name} {fmt(inp)}/{fmt(out)}" for name, inp, out, _ in models)
+           + " (40x cheaper than Opus).")
     return svg(H, alt, body)
 
 

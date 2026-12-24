@@ -5,27 +5,31 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HOOK = Path(__file__).with_name("require-model.py")
 ROOT = HOOK.resolve().parent.parent
 
 
-def run(tool_input, tool="Agent", agents=None, config_dir=None, subdir=""):
+def invoke(tool_input, home, cwd, tool="Agent", config_dir=None):
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    env["HOME"] = str(home)
+    if config_dir is not None:
+        env["CLAUDE_CONFIG_DIR"] = str(Path(home, config_dir)) if config_dir else ""
+    payload = json.dumps({"tool_name": tool, "tool_input": tool_input, "cwd": str(cwd)})
+    p = subprocess.run([sys.executable, HOOK], input=payload, env=env, capture_output=True, text=True)
+    return p.returncode, p.stdout
+
+
+def run(tool_input, tool="Agent", agents=None, config_dir=None):
     with tempfile.TemporaryDirectory() as home:
         for name, model in (agents or {}).items():
             path = Path(home, config_dir or ".claude", "agents", f"{name}.md")
             path.parent.mkdir(parents=True, exist_ok=True)
             line = f"model: {model}\n" if model else ""
             path.write_text(f"---\nname: {path.stem}\n{line}---\nbody\n")
-        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
-        env.update(HOME=home, CLAUDE_PLUGIN_ROOT=str(ROOT))
-        if config_dir is not None:
-            env["CLAUDE_CONFIG_DIR"] = str(Path(home, config_dir)) if config_dir else ""
-        payload = json.dumps({"tool_name": tool, "tool_input": tool_input, "cwd": str(Path(home, subdir))})
-        p = subprocess.run([sys.executable, HOOK], input=payload, env=env,
-                           capture_output=True, text=True)
-        return p.returncode, p.stdout
+        return invoke(tool_input, home, home, tool, config_dir)
 
 
 def filled(result):
@@ -59,13 +63,17 @@ class RequireModel(unittest.TestCase):
         "list the files", "find the first error in the log in /var/app",
     ]
 
+    def assert_filled(self, prompts, model):
+        with ThreadPoolExecutor() as pool:
+            results = pool.map(lambda p: run({"subagent_type": "general-purpose", "prompt": p}), prompts)
+            for prompt, result in zip(prompts, results):
+                self.assertEqual(filled(result), model, prompt)
+
     def test_risky_prompt_filled_with_opus(self):
-        for prompt in self.RISKY:
-            self.assertEqual(filled(run({"subagent_type": "general-purpose", "prompt": prompt})), "opus", prompt)
+        self.assert_filled(self.RISKY, "opus")
 
     def test_ordinary_prompt_filled_with_sonnet(self):
-        for prompt in self.SAFE:
-            self.assertEqual(filled(run({"subagent_type": "general-purpose", "prompt": prompt})), "sonnet", prompt)
+        self.assert_filled(self.SAFE, "sonnet")
 
     def test_missing_subagent_type_uses_general_purpose_definition(self):
         self.assertEqual(run({"prompt": "p"}, agents={"general-purpose": "haiku"}), (0, ""))
@@ -82,9 +90,9 @@ class RequireModel(unittest.TestCase):
     def test_every_shipped_agent_pins_a_model_and_passes(self):
         manifest = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
         for path in manifest["agents"]:
+            self.assertRegex((ROOT / path).read_text(), r"(?m)^model: (haiku|sonnet|opus|fable)$", path)
             st = f"{manifest['name']}:{Path(path).stem}"
-            self.assertEqual(run({"subagent_type": st})[0], 0, st)
-        self.assertEqual(filled(run({"subagent_type": f"{manifest['name']}:nope"})), "sonnet")
+            self.assertEqual(run({"subagent_type": st}), (0, ""), st)
 
     def test_user_agent_with_model_untouched_without_filled(self):
         self.assertEqual(run({"subagent_type": "general-purpose"}, agents={"general-purpose": "sonnet"}), (0, ""))
@@ -128,11 +136,7 @@ class RequireModel(unittest.TestCase):
                 d.mkdir(parents=True)
             (repo / ".claude" / "agents" / "deep.md").write_text("---\nname: deep\nmodel: opus\n---\n")
             (repo / ".claude" / "agents" / "bad.md").write_bytes(b"\xff\xfe")
-            env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
-            env.update(HOME=str(home), CLAUDE_PLUGIN_ROOT=str(ROOT))
-            payload = json.dumps({"tool_name": "Agent", "tool_input": {"subagent_type": "deep"}, "cwd": str(deep)})
-            p = subprocess.run([sys.executable, HOOK], input=payload, env=env, capture_output=True, text=True)
-            self.assertEqual((p.returncode, p.stdout), (0, ""))
+            self.assertEqual(invoke({"subagent_type": "deep"}, home, deep), (0, ""))
 
     def test_other_tools_and_bad_input_ignored(self):
         self.assertEqual(run({}, tool="Read")[0], 0)
